@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Teams Generator & Games Played Tracker</title>
+    <title>Teams Generator & Games Tracker</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#ff6600">
     <link rel="apple-touch-icon" href="favicon-192.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Teams Tracker">
+    <meta name="apple-mobile-web-app-title" content="Teams Generator">
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -151,8 +151,8 @@
             flex: 1;
             margin-right: 0;
         }
-        /* The "Available players" row: the count on the left, the priority
-           sort button on the far right. Wraps on narrow screens, and the
+        /* The "Available" row: the count on the left, the priority sort
+           button on the far right. Wraps on narrow screens, and the
            button's margin-left: auto keeps it right-aligned when it does. */
         .player-list-container {
             display: flex;
@@ -171,7 +171,7 @@
             font-size: 14px;
             font-weight: normal;
         }
-        /* "Sort by Player Selection Priority" button. Uses the standard orange
+        /* "Sort by Player Priority" button. Uses the standard orange
            button color; only its size and position are set here. */
         .priority-sort-btn {
             padding: 6px 10px;
@@ -567,7 +567,7 @@
 <body>
 
     <div class="card">
-        <h2><img src="favicon-192.png" alt="" class="header-icon">Teams Generator & Games Played Tracker</h2>
+        <h2><img src="favicon-192.png" alt="" class="header-icon">Teams Generator & Games Tracker</h2>
 
         <!-- Custom Inline Message Banner -->
         <div id="customAlert" class="custom-alert">
@@ -601,8 +601,8 @@
         <!-- Available count, filled in by updatePlayerCounts(), and the
              priority sort button (see sortByPriority()) -->
         <div class="player-list-container">
-            <span id="playerCountDisplay" class="player-count"><b>Available players:</b> 0 / 0</span>
-            <button id="prioritySortBtn" class="priority-sort-btn" onclick="sortByPriority()">Sort by Player Selection Priority</button>
+            <span id="playerCountDisplay" class="player-count"><b>Available:</b> 0 / 0</span>
+            <button id="prioritySortBtn" class="priority-sort-btn" onclick="sortByPriority()">Sort by Player Priority</button>
         </div>
         
         <!-- Dynamic Checkboxes Container -->
@@ -848,7 +848,7 @@
         // Bundled together since they're one piece of state ("how the player
         // list is currently sorted") rather than two independent values.
         // column is a column key from the header, or 'priority' for the
-        // "Sort by Player Selection Priority" button (see sortByPriority()).
+        // "Sort by Player Priority" button (see sortByPriority()).
         // Starts in priority order, so the list shows who's up next;
         // resetTracker() returns it to priority order for each new session.
         let playerSort = { column: 'priority', direction: 'asc' };
@@ -1242,7 +1242,7 @@
         function updatePlayerCounts() {
             let total = players.length;
             let availableCount = players.filter(p => p.available).length;
-            document.getElementById('playerCountDisplay').innerHTML = `<b>Available players:</b> ${availableCount} / ${total}`;
+            document.getElementById('playerCountDisplay').innerHTML = `<b>Available:</b> ${availableCount} / ${total}`;
         }
 
         /**
@@ -1601,9 +1601,9 @@
 
         /**
          * The single definition of selection priority, used both for picking
-         * who plays (selectPlayers()) and for the "Sort by Player Selection
-         * Priority" view, so the two can never disagree. Negative means `a`
-         * comes first:
+         * who plays (selectPlayers()) and for the "Sort by Player Priority"
+         * view, so the two can never disagree. Negative means `a` comes
+         * first:
          * 1. Longest sit-out streak first (most negative Strk). A fresh
          *    latecomer (see isNewArrival()) ranks as if their streak were
          *    -1: level with players who sat out just the last game, and
@@ -1644,10 +1644,10 @@
         }
 
         /**
-         * "Sort by Player Selection Priority" button: shows available players
-         * in the order they'd be picked, highest priority first, with
-         * unavailable players below. Clicking a column header switches back
-         * to that column's sort.
+         * "Sort by Player Priority" button: shows available players in the
+         * order they'd be picked, highest priority first, with unavailable
+         * players below. Clicking a column header switches back to that
+         * column's sort.
          */
         function sortByPriority() {
             playerSort = { column: 'priority', direction: 'asc' };
