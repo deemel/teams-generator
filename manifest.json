@@ -1,6 +1,6 @@
 {
-  "name": "Teams Generator & Games Played Tracker",
-  "short_name": "Teams Tracker",
+  "name": "Teams Generator & Games Tracker",
+  "short_name": "Teams Generator",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f4f4f9",
