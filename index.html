@@ -414,15 +414,15 @@
         .counter-btn:hover {
             background-color: #ccc;
         }
+        /* Games Played History: Team 1 and Team 2 sit side by side at every
+           screen width. Both teams are stretched to the same height, and
+           flex: 1 with min-width: 0 on .team keeps them the same width. */
         .teams-container {
             display: flex;
-            flex-direction: column;
-            gap: 15px;
+            flex-direction: row;
+            gap: 10px;
         }
         @media (min-width: 500px) {
-            .teams-container {
-                flex-direction: row;
-            }
             body {
                 margin: 40px auto;
                 padding: 20px;
@@ -434,8 +434,11 @@
                 font-size: 1.5rem;
             }
         }
+        /* min-width: 0 keeps both teams equal width, so a team with longer
+           names doesn't push the other one narrower. */
         .team {
             flex: 1;
+            min-width: 0;
             background: #eef2f7;
             padding: 15px;
             border-radius: 6px;
@@ -469,9 +472,30 @@
             margin: 0;
             padding-left: 20px;
         }
+        /* overflow-wrap lets a long name wrap rather than overflow a
+           narrow column. */
         .team li {
             margin-bottom: 4px;
             font-size: 15px;
+            overflow-wrap: anywhere;
+        }
+        /* ---- Teams Preview layout ----
+           A 2x2 grid: Team 1 and Team 2 on the first row, Accept and Copy
+           on the second. The two columns are equal width, and each row is
+           as tall as its tallest item, so both team boxes are always the
+           same size, and so are both buttons (e.g. if one label wraps to
+           two lines on a narrow phone, the other button grows to match).
+           minmax(0, 1fr) keeps the columns equal even with long names. */
+        .preview-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 10px;
+        }
+        /* The grid gap handles spacing (the button classes otherwise use
+           15px and 10px top margins), and stretch fills the row height. */
+        .preview-grid button {
+            margin-top: 0;
+            align-self: stretch;
         }
         .custom-alert {
             background-color: #fff3cd;
@@ -589,7 +613,8 @@
 
     <div class="card" id="outputCard" style="display:none;">
         <h2>Teams Preview</h2>
-        <div class="teams-container">
+        <!-- 2x2 grid: teams on the first row, buttons below each team -->
+        <div class="preview-grid">
             <div class="team">
                 <h3>Team 1</h3>
                 <ol id="team1List"></ol>
@@ -598,12 +623,12 @@
                 <h3>Team 2</h3>
                 <ol id="team2List"></ol>
             </div>
+            <!-- Accept Teams Button, below Team 1. Its label is also set
+                 in renderTeamsPreview(). -->
+            <button id="acceptBtn" class="accept-btn" onclick="acceptLineup()">Accept Teams</button>
+            <!-- Copy Teams Button, below Team 2 -->
+            <button id="copyTeamsBtn" class="copy-btn" onclick="copyTeamsToClipboard()">Copy Teams</button>
         </div>
-        <!-- Accept Teams Button -->
-        <button id="acceptBtn" class="accept-btn" onclick="acceptLineup()">Accept Teams & Update Games Played</button>
-
-        <!-- Copy Teams Button -->
-        <button id="copyTeamsBtn" class="copy-btn" onclick="copyTeamsToClipboard()">Copy Teams as Text</button>
     </div>
 
     <!-- Games Played History -->
@@ -1640,7 +1665,7 @@
 
             const acceptBtn = document.getElementById('acceptBtn');
             acceptBtn.disabled = false;
-            acceptBtn.textContent = "Accept Teams & Update Games Played";
+            acceptBtn.textContent = "Accept Teams";
 
             document.getElementById('outputCard').style.display = 'block';
         }
