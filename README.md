@@ -1,4 +1,4 @@
-# Teams Generator & Games Played Tracker
+# Teams Generator & Games Tracker
 
 An app to help organize pickup games and make sure everyone gets a fair number of turns to play.
 
