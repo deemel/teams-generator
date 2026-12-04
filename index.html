@@ -586,7 +586,8 @@
 
             <div class="control-group">
                 <label for="playersPerTeamInput" class="control-label">Players/team:</label>
-                <input type="number" id="playersPerTeamInput" value="5" min="1" max="15">
+                <!-- max is set from MAX_PLAYERS_PER_TEAM at startup -->
+                <input type="number" id="playersPerTeamInput" value="5" min="1" step="1">
             </div>
 
             <button onclick="resetTracker()" class="reset-btn">Reset</button>
@@ -1699,6 +1700,10 @@
         const AVAILABILITY_CHANGED_MESSAGE =
             "Teams preview cleared because player availability changed. Generate again for updated teams.";
 
+        // The most players a team can have. Sets the Players/team input's max
+        // attribute at startup and is enforced in generateTeams().
+        const MAX_PLAYERS_PER_TEAM = 5;
+
         /**
          * Generate button handler: validates input, picks who plays
          * (selectPlayers()), splits them into teams (findBestSplit()), and shows
@@ -1707,9 +1712,11 @@
         function generateTeams() {
             hideAlert();
 
-            const perTeam = parseInt(document.getElementById('playersPerTeamInput').value);
-            if (isNaN(perTeam) || perTeam < 1) {
-                showAlert("Please enter a valid number of players per team!");
+            // Number() rather than parseInt(), so "5.5" is rejected instead of
+            // quietly becoming 5. An empty input gives 0, which fails the range check.
+            const perTeam = Number(document.getElementById('playersPerTeamInput').value);
+            if (!Number.isInteger(perTeam) || perTeam < 1 || perTeam > MAX_PLAYERS_PER_TEAM) {
+                showAlert(`Please enter a whole number of players per team from 1 to ${MAX_PLAYERS_PER_TEAM}.`);
                 return;
             }
 
@@ -1940,11 +1947,13 @@
         }
 
         // Initialize on page load: clear any state older versions saved, build
-        // the roster dropdown, then start fresh with today's roster, or the
-        // empty Custom roster on days without one. onRosterSelected() does
-        // exactly what happens when a roster is picked from the dropdown.
+        // the roster dropdown, set the Players/team limit, then start fresh with
+        // today's roster, or the empty Custom roster on days without one.
+        // onRosterSelected() does exactly what happens when a roster is picked
+        // from the dropdown.
         clearLegacySavedState();
         renderRosterOptions();
+        document.getElementById('playersPerTeamInput').max = MAX_PLAYERS_PER_TEAM;
         document.getElementById('rosterSelect').value = getDefaultRosterKeyForToday() || 'empty';
         onRosterSelected();
     </script>
