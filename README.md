@@ -6,7 +6,7 @@ An app to help organize pickup games and make sure everyone gets a fair number o
 
 **Pick your group**
 
-Choose a preloaded roster (Monday, Tuesday, Thursday, Thursday Glen Oaks, Saturday, Sunday, or Stelton) from the dropdown, or pick Custom (Empty) and add your own players. When the app opens, it automatically selects today's roster and marks it with a "Today" badge. On days without a roster (Wednesday and Friday), it opens on the empty Custom roster.
+Choose a preloaded roster from the dropdown, or pick Custom (Empty) and add your own players. When the app opens, it automatically selects today's roster and marks it with a "Today" badge. On days without a roster, it opens on the empty Custom roster.
 
 Switching rosters starts a new session. If the current session has anything to lose, the app asks first, and Cancel keeps you where you were.
 
