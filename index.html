@@ -603,8 +603,10 @@
 
             <div class="control-group">
                 <label for="playersPerTeamInput" class="control-label">Players/team:</label>
-                <!-- max is set from MAX_PLAYERS_PER_TEAM at startup -->
-                <input type="number" id="playersPerTeamInput" value="5" min="1" step="1">
+                <!-- max is set from MAX_PLAYERS_PER_TEAM at startup. Saved on
+                     every change, since changing it doesn't redraw the list
+                     (see saveSession()). -->
+                <input type="number" id="playersPerTeamInput" value="5" min="1" step="1" oninput="saveSession()">
             </div>
 
             <button onclick="resetTracker()" class="reset-btn">Reset</button>
@@ -854,9 +856,10 @@
             return ROSTER_KEY_BY_DAY_OF_WEEK[new Date().getDay()] || null;
         }
 
-        // The app keeps nothing between loads. Older versions saved session state
-        // and the last-used roster under keys with this prefix;
-        // clearLegacySavedState() removes any left behind.
+        // Older versions saved session state and the last-used roster under keys
+        // with this prefix; clearLegacySavedState() removes any left behind. The
+        // current session is saved under SESSION_STORAGE_KEY instead (see
+        // saveSession()), which deliberately doesn't start with this prefix.
         const LEGACY_STORAGE_KEY_PREFIX = 'teams_tracker_';
 
         /**
@@ -891,6 +894,91 @@
         // Starts in priority order, so the list shows who's up next;
         // resetTracker() returns it to priority order for each new session.
         let playerSort = { column: 'priority', direction: 'asc' };
+
+        // ---- Saved session ---------------------------------------------------
+
+        // Where the current session is saved, so it survives the page being
+        // reloaded (pull-to-refresh, or the phone unloading the app in the
+        // background). Must not start with LEGACY_STORAGE_KEY_PREFIX, or
+        // clearLegacySavedState() would delete it on every load.
+        const SESSION_STORAGE_KEY = 'teamsGenerator.session';
+
+        // Bump this whenever the saved data's shape changes (e.g. a new player
+        // field), so sessions saved by an older version are ignored rather
+        // than misread.
+        const SESSION_VERSION = 1;
+
+        // A saved session is only restored if the app was last used within
+        // this long. Every change and every restore resets the clock, so this
+        // measures time since last use, not session length: long enough to
+        // cover any break mid-session, short enough that last night's session
+        // doesn't come back the next morning.
+        const SESSION_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+        /**
+         * Saves the current session to localStorage. Called at the end of
+         * renderPlayerList(), which runs after nearly every change, and by the
+         * Players/team input. A pending teams preview isn't saved: it's quick
+         * to generate again, and leaving it out means a lineup picked before a
+         * reload can't be accepted after it. Saving is a safety net, so if
+         * storage is full or blocked (some private browsing modes), the app
+         * quietly carries on without it.
+         */
+        function saveSession() {
+            try {
+                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+                    version: SESSION_VERSION,
+                    savedAt: Date.now(),
+                    rosterKey: document.getElementById('rosterSelect').value,
+                    playersPerTeam: document.getElementById('playersPerTeamInput').value,
+                    players: players,
+                    gamesHistory: gamesHistory,
+                    playerSort: playerSort
+                }));
+            } catch (e) {
+                // Nothing to do: the session just won't survive a reload.
+            }
+        }
+
+        /**
+         * Returns the saved session if there's one worth restoring, or null:
+         * it must be readable, saved by this version of the app (see
+         * SESSION_VERSION), last used within SESSION_MAX_AGE_MS, and for a
+         * roster that still exists. Anything else is ignored, and the app
+         * starts fresh, which overwrites it.
+         */
+        function loadSavedSession() {
+            let data;
+            try {
+                data = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY));
+            } catch (e) {
+                return null;
+            }
+            if (!data || data.version !== SESSION_VERSION) return null;
+            if (typeof data.savedAt !== 'number' || Date.now() - data.savedAt > SESSION_MAX_AGE_MS) return null;
+            if (!Object.prototype.hasOwnProperty.call(ROSTERS, data.rosterKey)) return null;
+            if (!Array.isArray(data.players) || !Array.isArray(data.gamesHistory)) return null;
+            return data;
+        }
+
+        /**
+         * Puts a saved session (from loadSavedSession()) back in place: the
+         * roster, Players/team value, players, history, and sort order. Used
+         * at startup instead of starting fresh. renderPlayerList() saves it
+         * again, which resets its age.
+         */
+        function restoreSession(data) {
+            document.getElementById('rosterSelect').value = data.rosterKey;
+            document.getElementById('playersPerTeamInput').value = data.playersPerTeam;
+            players = data.players;
+            gamesHistory = data.gamesHistory;
+            playerSort = data.playerSort || { column: 'priority', direction: 'asc' };
+            pendingTeam1Names = [];
+            pendingTeam2Names = [];
+            updateTodayBadge();
+            renderPlayerList();
+            renderHistory();
+        }
 
         // ---- Availability ----------------------------------------------------
 
@@ -1254,8 +1342,8 @@
          * Shows/hides the "Today" badge next to the roster dropdown, based on
          * whether the currently selected roster matches today's day-of-week
          * default (see getDefaultRosterKeyForToday()). Called whenever the
-         * selected roster changes, so the badge only ever appears next to the
-         * roster that was actually auto-selected for today.
+         * selected roster changes, so the badge only ever appears next to
+         * today's roster.
          */
         function updateTodayBadge() {
             const badge = document.getElementById('todayBadge');
@@ -1266,8 +1354,9 @@
 
         /**
          * Starts a fresh session with the roster currently chosen in the
-         * dropdown. Used both when the user picks a roster and on app startup,
-         * so the two always behave identically.
+         * dropdown. Used both when the user picks a roster and on app startup
+         * when there's no saved session to restore, so the two always behave
+         * identically.
          */
         function onRosterSelected() {
             updateTodayBadge();
@@ -1312,6 +1401,10 @@
          * single innerHTML assignment, rather than constructing each
          * element/attribute individually with document.createElement — same
          * visual result, far less code.
+         *
+         * Also saves the session (see saveSession()). Nearly every change to
+         * players, history, or sort order ends with a call to this function,
+         * so saving here covers them all in one place.
          */
         function renderPlayerList() {
             const container = document.getElementById('playerContainer');
@@ -1427,6 +1520,7 @@
             }
 
             updatePlayerCounts();
+            saveSession();
         }
 
         function addPlayer() {
@@ -1518,9 +1612,10 @@
          * Starts a fresh session for the currently selected roster: rebuilds
          * its players from the roster's name list, clears all availability,
          * games played, adjustments, and history, and returns the player list
-         * to priority order. Runs when the user clicks Reset, and whenever a
-         * roster is selected (from the dropdown or on app startup — see
-         * onRosterSelected()).
+         * to priority order. The fresh session replaces the saved one (via
+         * renderPlayerList()). Runs when the user clicks Reset, and whenever a
+         * roster is selected (from the dropdown, or on app startup when there's
+         * no saved session — see onRosterSelected()).
          */
         function resetTracker() {
             const currentRoster = document.getElementById('rosterSelect').value;
@@ -1914,7 +2009,7 @@
             // history is never sorted by time — see getSortedHistoryIndices()
             // for why. Recorded before the player list is re-rendered, so
             // the Strk, GPO and EGP columns include this game (and any fresh
-            // latecomers lose their "New" status).
+            // latecomers lose their "New" status), and so it's saved.
             gamesHistory.push({
                 team1: [...pendingTeam1Names],
                 team2: [...pendingTeam2Names],
@@ -2033,16 +2128,23 @@
         }
 
         // Initialize on page load: clear any state older versions saved, tidy
-        // the rosters, build the roster dropdown, set the Players/team limit,
-        // then start fresh with today's roster, or the empty Custom roster on
-        // days without one. onRosterSelected() does exactly what happens when
-        // a roster is picked from the dropdown.
+        // the rosters, build the roster dropdown, and set the Players/team
+        // limit. Then pick up where the last session left off if it's recent
+        // enough (see loadSavedSession()); otherwise start fresh with today's
+        // roster, or the empty Custom roster on days without one, exactly as
+        // when a roster is picked from the dropdown (onRosterSelected()).
         clearLegacySavedState();
         prepareRosters();
         renderRosterOptions();
         document.getElementById('playersPerTeamInput').max = MAX_PLAYERS_PER_TEAM;
-        document.getElementById('rosterSelect').value = getDefaultRosterKeyForToday() || 'empty';
-        onRosterSelected();
+
+        const savedSession = loadSavedSession();
+        if (savedSession) {
+            restoreSession(savedSession);
+        } else {
+            document.getElementById('rosterSelect').value = getDefaultRosterKeyForToday() || 'empty';
+            onRosterSelected();
+        }
     </script>
 
     <script>
