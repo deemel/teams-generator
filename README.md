@@ -46,7 +46,7 @@ If someone needs a nudge, use the +/- buttons in the GPO column to adjust their 
 
 **Generate teams in one tap**
 
-Set the number of players per team (5 by default) and tap "Generate Teams Preview" to get two teams instantly. Don't love the mix? Tap again for a new draw.
+Set the number of players per team (1 to 5; 5 by default) and tap "Generate Teams Preview" to get two teams instantly. Don't love the mix? Tap again for a new draw.
 
 The app also avoids putting 3 or more players on the same team together again if they've already been teammates earlier in the session. When that can't be avoided, it uses the split with the least overlap and lets you know.
 
