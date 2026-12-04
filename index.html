@@ -674,8 +674,6 @@
          * Compares two player names for sorting and duplicate checks. The one
          * place the comparison rule is defined: case-insensitive but
          * accent-sensitive ("alex" equals "Alex", "José" doesn't equal "Jose").
-         * A function declaration (not a const arrow) so it's usable by the
-         * roster sorts below, which run before this point in the script.
          */
         function compareNames(a, b) {
             return a.localeCompare(b, 'en', { sensitivity: 'accent' });
@@ -713,7 +711,8 @@
          * Every roster the app offers, in dropdown order. The single place to add,
          * rename, reorder, or remove a roster: the dropdown (renderRosterOptions())
          * and Reset (getRosterNames()) are both built from this. Keys must match
-         * those used in ROSTER_KEY_BY_DAY_OF_WEEK.
+         * those used in ROSTER_KEY_BY_DAY_OF_WEEK. Names can be listed in any
+         * order; prepareRosters() sorts them and removes duplicates at startup.
          */
         const ROSTERS = {
             empty: {
@@ -769,7 +768,7 @@
                     "Adrian", "Alex", "Andy", "Angel", "Angel Jr", "Bill", "Daniel", "Danny", "Dofu", "Don",
                     "Dong", "Edwin", "Eugene", "Jack", "James", "Jay", "John", "Kasing", "Kent", "Kyo",
                     "Mark", "Matthew", "Mike", "Ray", "Randy", "Sit Wong", "Waiho", "Wing", "Yili", "Zai Zai", "梁光远"
-                ].sort(compareNames)
+                ]
             },
             stelton: {
                 label: "Stelton",
@@ -787,6 +786,28 @@
          */
         function getRosterNames(key) {
             return (ROSTERS[key] || ROSTERS.empty).names;
+        }
+
+        /**
+         * Tidies every roster's names once at startup: trims stray whitespace,
+         * sorts them alphabetically with compareNames() (the rule used
+         * everywhere else), and removes duplicates by the same rule, keeping
+         * the first. Duplicates are removed rather than just reported, since
+         * the app tracks players by name and two players with the same name
+         * would both be credited whenever either one played. Each removal is
+         * logged to the console to help when editing ROSTERS.
+         */
+        function prepareRosters() {
+            Object.values(ROSTERS).forEach(roster => {
+                const sorted = roster.names.map(name => name.trim()).sort(compareNames);
+                roster.names = sorted.filter((name, i) => {
+                    if (i > 0 && compareNames(sorted[i - 1], name) === 0) {
+                        console.warn(`Roster "${roster.label}": removed duplicate name "${name}".`);
+                        return false;
+                    }
+                    return true;
+                });
+            });
         }
 
         /**
@@ -1946,12 +1967,13 @@
             }).join('');
         }
 
-        // Initialize on page load: clear any state older versions saved, build
-        // the roster dropdown, set the Players/team limit, then start fresh with
-        // today's roster, or the empty Custom roster on days without one.
-        // onRosterSelected() does exactly what happens when a roster is picked
-        // from the dropdown.
+        // Initialize on page load: clear any state older versions saved, tidy
+        // the rosters, build the roster dropdown, set the Players/team limit,
+        // then start fresh with today's roster, or the empty Custom roster on
+        // days without one. onRosterSelected() does exactly what happens when
+        // a roster is picked from the dropdown.
         clearLegacySavedState();
+        prepareRosters();
         renderRosterOptions();
         document.getElementById('playersPerTeamInput').max = MAX_PLAYERS_PER_TEAM;
         document.getElementById('rosterSelect').value = getDefaultRosterKeyForToday() || 'empty';
