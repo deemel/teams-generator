@@ -363,6 +363,23 @@
         .player-name-label.unavailable {
             color: #888;
         }
+        /* × button for removing a player, shown only while removing them
+           can't change anyone's numbers (see canRemovePlayer()). Small and
+           grey so it doesn't compete with the name; red on hover. It sits
+           at the right edge of the Player column, since the name label
+           takes the remaining space. */
+        .remove-btn {
+            background: transparent;
+            color: #999;
+            font-size: 16px;
+            line-height: 1;
+            padding: 2px 4px;
+            flex-shrink: 0;
+        }
+        .remove-btn:hover {
+            background: transparent;
+            color: #dc3545;
+        }
         /* One rule for every checkbox in the header and the rows. The
            browser's default checkbox is drawn 20% larger with scale(1.2);
            change that number to resize all checkboxes at once. The shared
@@ -1109,13 +1126,15 @@
         }
 
         /**
-         * Sizes the Player column to fit the longest player name (or the
-         * "Player" heading, if that's wider), plus PLAYER_COL_BREATHING_ROOM,
-         * by setting the --player-col-width variable the column CSS uses.
-         * The column never shrinks below this, so full names always show;
-         * on narrow screens the other columns scroll sideways instead.
-         * Called by renderPlayerList() after each render, so the width
-         * follows the roster as players are added.
+         * Sizes the Player column to fit its widest row (or the "Player"
+         * heading, if that's wider), plus PLAYER_COL_BREATHING_ROOM, by
+         * setting the --player-col-width variable the column CSS uses. A row
+         * is the checkbox and name, plus the × button for a player who can be
+         * removed (see canRemovePlayer()). The column never shrinks below
+         * this, so full names always show; on narrow screens the other columns
+         * scroll sideways instead. Called by renderPlayerList() after each
+         * render, so the width follows the roster as players are added or
+         * removed, and as × buttons come and go.
          */
         function updatePlayerColumnWidth(container) {
             const headerCheckbox = container.querySelector('.header-left-group input[type="checkbox"]');
@@ -1128,11 +1147,16 @@
             // Header: checkbox + 10px gap + "Player" (with any sort arrow)
             let needed = checkboxSpace + 10 + measureTextWidth(headerLabel.textContent, headerLabel);
 
-            // Rows: checkbox + 8px gap + name. All names share one font, so
-            // the font is read from the first label.
+            // Rows: checkbox + 8px gap + name, plus 8px gap + × button for
+            // removable players. All names share one font, so the font is
+            // read from the first label; all × buttons are the same size, so
+            // the width is read from the first one (if any are shown).
             if (nameLabels.length > 0) {
-                const widestName = Math.max(...players.map(p => measureTextWidth(p.name, nameLabels[0])));
-                needed = Math.max(needed, checkboxSpace + 8 + widestName);
+                const removeBtn = container.querySelector('.remove-btn');
+                const removeSpace = removeBtn ? 8 + removeBtn.offsetWidth : 0;
+                const widestRow = Math.max(...players.map(p =>
+                    measureTextWidth(p.name, nameLabels[0]) + (canRemovePlayer(p) ? removeSpace : 0)));
+                needed = Math.max(needed, checkboxSpace + 8 + widestRow);
             }
 
             const width = Math.ceil(needed + PLAYER_COL_BREATHING_ROOM);
@@ -1316,6 +1340,11 @@
                 let streakText = !p.available ? '-'
                     : isNewArrival(p) ? 'New'
                     : formatStreak(getStreakScore(p));
+                // The × only appears while removing the player can't change
+                // anyone's numbers (see canRemovePlayer()).
+                let removeHtml = canRemovePlayer(p)
+                    ? `<button class="remove-btn" onclick="removePlayer(${index})" title="Remove ${escapeHtml(p.name)}" aria-label="Remove ${escapeHtml(p.name)}">&times;</button>`
+                    : '';
 
                 return `
                     <div class="player-item">
@@ -1324,6 +1353,7 @@
                                 <input type="checkbox" id="available_${index}" ${p.available ? 'checked' : ''}
                                     onchange="toggleAvailable(${index}, this.checked)">
                                 <label for="available_${index}" class="${nameClass}" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</label>
+                                ${removeHtml}
                             </div>
                         </div>
                         <div class="player-center-group">
@@ -1420,6 +1450,41 @@
             players.sort((a, b) => compareNames(a.name, b.name));
             input.value = '';
             hideAlert();
+            renderPlayerList();
+        }
+
+        /**
+         * Whether a player can be removed without changing anyone's numbers:
+         * none of their stretches of availability covered a recorded game.
+         * Such a player has played no games, appears nowhere in the history,
+         * and wasn't counted toward any game's share (see getGameShares()),
+         * so removing them is exactly as if they'd never been added. Once a
+         * game has been recorded while they were available, unchecking them
+         * is the way to mark them as gone. Worked out from the history, so
+         * deleting the only game a player was present for makes them
+         * removable again.
+         */
+        function canRemovePlayer(player) {
+            return player.availability.every(span =>
+                (span.to ?? gamesHistory.length) === span.from);
+        }
+
+        /**
+         * × button beside a removable player's name (see canRemovePlayer()).
+         * Removes them for the rest of the session; a preloaded roster player
+         * comes back on Reset or when the roster is selected again. No
+         * confirmation, since adding the name again undoes it. Clears a
+         * pending teams preview that includes them.
+         */
+        function removePlayer(index) {
+            const player = players[index];
+            if (!player || !canRemovePlayer(player)) return;
+
+            if (pendingTeam1Names.includes(player.name) || pendingTeam2Names.includes(player.name)) {
+                discardPreview(`Teams preview cleared because ${player.name} was removed. Generate again for updated teams.`);
+            }
+
+            players.splice(index, 1);
             renderPlayerList();
         }
 
