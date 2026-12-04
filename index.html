@@ -596,8 +596,10 @@
         <div class="control-row">
             <div class="control-group">
                 <label for="rosterSelect" class="control-label">Roster:</label>
-                <!-- Options are generated from ROSTERS by renderRosterOptions() -->
-                <select id="rosterSelect" onchange="onRosterSelected()"></select>
+                <!-- Options are generated from ROSTERS by renderRosterOptions().
+                     Changing it asks first if there's a session to lose
+                     (see onRosterDropdownChanged()). -->
+                <select id="rosterSelect" onchange="onRosterDropdownChanged()"></select>
                 <span id="todayBadge" class="today-badge">Today</span>
             </div>
 
@@ -609,7 +611,8 @@
                 <input type="number" id="playersPerTeamInput" value="5" min="1" step="1" oninput="saveSession()">
             </div>
 
-            <button onclick="resetTracker()" class="reset-btn">Reset</button>
+            <!-- Asks first if there's a session to lose (see confirmReset()) -->
+            <button onclick="confirmReset()" class="reset-btn">Reset</button>
         </div>
         
         <!-- Add Player Form -->
@@ -887,6 +890,13 @@
         let pendingTeam2Names = [];
         let gamesHistory = [];
 
+        // The roster the current session belongs to. Usually the same as the
+        // dropdown's value, except for the moment after the dropdown changes
+        // and before the new session starts: onRosterDropdownChanged() uses it
+        // to check the session being left, and to switch the dropdown back if
+        // the change is cancelled. Set by resetTracker() and restoreSession().
+        let currentRosterKey = null;
+
         // Bundled together since they're one piece of state ("how the player
         // list is currently sorted") rather than two independent values.
         // column is a column key from the header, or 'priority' for the
@@ -969,6 +979,7 @@
          */
         function restoreSession(data) {
             document.getElementById('rosterSelect').value = data.rosterKey;
+            currentRosterKey = data.rosterKey;
             document.getElementById('playersPerTeamInput').value = data.playersPerTeam;
             players = data.players;
             gamesHistory = data.gamesHistory;
@@ -978,6 +989,52 @@
             updateTodayBadge();
             renderPlayerList();
             renderHistory();
+        }
+
+        // ---- Confirmations ---------------------------------------------------
+
+        /**
+         * Whether the current session has anything that starting over would
+         * lose: a recorded game, anyone marked available, a manual GPO
+         * adjustment, or a player list that no longer matches its roster
+         * (players added or removed). Compared name by name, since both lists
+         * are kept in compareNames() order, so adding one player and removing
+         * another still counts as a change. When this is false, starting over
+         * changes nothing that matters, so no confirmation is needed.
+         */
+        function hasSessionData() {
+            if (gamesHistory.length > 0) return true;
+            if (players.some(p => p.available || p.offsetAdjustment !== 0)) return true;
+            const rosterNames = getRosterNames(currentRosterKey);
+            return players.length !== rosterNames.length
+                || players.some((p, i) => p.name !== rosterNames[i]);
+        }
+
+        /**
+         * Reset button: asks before clearing a session with anything to lose
+         * (see hasSessionData()), since the fresh session also replaces the
+         * saved one and can't be undone.
+         */
+        function confirmReset() {
+            if (hasSessionData() && !confirm("Reset this session? All games, availability, and adjustments will be cleared. This can't be undone.")) {
+                return;
+            }
+            resetTracker();
+        }
+
+        /**
+         * Roster dropdown: asks before leaving a session with anything to lose
+         * (see hasSessionData()). By the time this runs, the dropdown already
+         * shows the new roster, so a cancel switches it back to the session's
+         * roster (currentRosterKey).
+         */
+        function onRosterDropdownChanged() {
+            const select = document.getElementById('rosterSelect');
+            if (hasSessionData() && !confirm(`Switch to ${ROSTERS[select.value].label}? The current session will be cleared. This can't be undone.`)) {
+                select.value = currentRosterKey;
+                return;
+            }
+            onRosterSelected();
         }
 
         // ---- Availability ----------------------------------------------------
@@ -1354,9 +1411,10 @@
 
         /**
          * Starts a fresh session with the roster currently chosen in the
-         * dropdown. Used both when the user picks a roster and on app startup
-         * when there's no saved session to restore, so the two always behave
-         * identically.
+         * dropdown, without asking. Used when a roster change from the
+         * dropdown has been confirmed (see onRosterDropdownChanged()), and on
+         * app startup when there's no saved session to restore, so the two
+         * always behave identically.
          */
         function onRosterSelected() {
             updateTodayBadge();
@@ -1613,13 +1671,15 @@
          * its players from the roster's name list, clears all availability,
          * games played, adjustments, and history, and returns the player list
          * to priority order. The fresh session replaces the saved one (via
-         * renderPlayerList()). Runs when the user clicks Reset, and whenever a
-         * roster is selected (from the dropdown, or on app startup when there's
-         * no saved session — see onRosterSelected()).
+         * renderPlayerList()). Doesn't ask first: the Reset button goes
+         * through confirmReset(), and the roster dropdown through
+         * onRosterDropdownChanged(). Also runs on app startup when there's no
+         * saved session (see onRosterSelected()).
          */
         function resetTracker() {
             const currentRoster = document.getElementById('rosterSelect').value;
 
+            currentRosterKey = currentRoster;
             players = getRosterNames(currentRoster).map(name => createPlayer(name));
             pendingTeam1Names = [];
             pendingTeam2Names = [];
@@ -2027,7 +2087,16 @@
             acceptBtn.textContent = "Teams Accepted ✓";
         }
 
+        /**
+         * Delete button on a history entry. Always asks first, since deleting
+         * a game always changes everyone's games played, streaks, and
+         * credits, and can't be undone.
+         */
         function deleteGame(historyIndex) {
+            if (!confirm(`Delete Game ${historyIndex + 1}? Everyone's games played, streaks, and credits will be recalculated. This can't be undone.`)) {
+                return;
+            }
+
             let game = gamesHistory[historyIndex];
 
             // Decrement games played count for players who were in this game entry
@@ -2133,6 +2202,7 @@
         // enough (see loadSavedSession()); otherwise start fresh with today's
         // roster, or the empty Custom roster on days without one, exactly as
         // when a roster is picked from the dropdown (onRosterSelected()).
+        // Startup never asks for confirmation.
         clearLegacySavedState();
         prepareRosters();
         renderRosterOptions();
