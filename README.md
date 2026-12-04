@@ -6,13 +6,17 @@ An app to help organize pickup games and make sure everyone gets a fair number o
 
 **Pick your group**
 
-Choose a preloaded roster from the dropdown, or pick Custom (Empty) and add your own players. When the app opens, it automatically selects today's roster and marks it with a "Today" badge. On days without a roster, it opens on the empty Custom roster.
+Choose a preloaded roster (Monday, Tuesday, Thursday, Thursday Glen Oaks, Saturday, Sunday, or Stelton) from the dropdown, or pick Custom (Empty) and add your own players. When the app opens, it automatically selects today's roster and marks it with a "Today" badge. On days without a roster (Wednesday and Friday), it opens on the empty Custom roster.
 
-If the app is reloaded or closed in the middle of a session, it picks up where you left off, as long as it was used within the last 6 hours. Choosing a roster or tapping Reset starts a fresh session.
+**Never lose a session to a reload**
+
+Your session is saved as you go. If the page reloads, or your phone closes the app while you're pasting teams into a group chat, it picks up right where you left off. Saved sessions are kept for 6 hours after the app was last used, so each new day of play starts fresh. Choosing a roster or tapping Reset always starts a new session.
 
 **Add players easily**
 
 Type a name (up to 16 characters) and tap Add. New players slot into the list alphabetically so they're easy to find. Duplicate names are caught, ignoring capitalization, so "alex" can't be added next to "Alex."
+
+Added someone by mistake? Tap the × next to their name to remove them. The × is available until a player has been present for a game. After that, removing them would change everyone else's numbers, so just uncheck them instead.
 
 **Mark who's here**
 
@@ -23,7 +27,7 @@ Check the box next to each player as they show up. The time they arrived appears
 The player list shows each player's stats in columns:
 
 - **Since** – when the player became available
-- **GPO** (games played offset) – credit for games the player missed, plus any manual adjustment made with the +/- buttons
+- **GPO** (games played offset) – credit for games the player missed, plus any manual adjustment made with the -/+ buttons
 - **GP** – games actually played
 - **EGP** (effective games played) – GP plus GPO, the basis for fair selection
 - **Strk** (streak) – games played in a row (+2) or sat out in a row (-2). A latecomer who just arrived shows "New."
@@ -42,7 +46,7 @@ Exact ties are broken randomly.
 
 Latecomers are folded in fairly. A player who arrives after the first game is ranked level with those who sat out the last game. This gets them into a game quickly without making anyone else wait three games in a row to make room. For every game a player missed, whether they arrived late or took a break, they're credited with a typical share of a game. That puts them roughly where they'd be if they had been there all along, so they don't jump the line or get held back unfairly.
 
-If someone needs a nudge, use the +/- buttons in the GPO column to adjust their offset by hand. A lower offset gives them more priority.
+If someone needs a nudge, use the -/+ buttons in the GPO column to adjust their offset by hand. A lower offset gives them more priority.
 
 **Generate teams in one tap**
 
@@ -58,7 +62,7 @@ Tap Copy Teams to copy the lineup as text, ready to paste into a group chat. Whe
 
 **Start fresh anytime**
 
-The Reset button clears the current roster's session: availability, games played, adjustments, and history. It also sets players per team back to 5, giving you a clean slate for a new day of play.
+The Reset button clears the current roster's session: availability, games played, adjustments, history, and any players you added or removed. It also sets players per team back to 5, giving you a clean slate for a new day of play.
 
 **Install it like an app**
 
