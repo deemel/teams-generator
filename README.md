@@ -8,7 +8,7 @@ An app to help organize pickup games and make sure everyone gets a fair number o
 
 Choose a preloaded roster from the dropdown, or pick Custom (Empty) and add your own players. When the app opens, it automatically selects today's roster and marks it with a "Today" badge. On days without a roster, it opens on the empty Custom roster.
 
-Each session lasts only while the app is open. Choosing a roster, reloading the page, or tapping Reset always starts a fresh session, and nothing is kept between visits.
+If the app is reloaded or closed in the middle of a session, it picks up where you left off, as long as it was used within the last 6 hours. Choosing a roster or tapping Reset starts a fresh session.
 
 **Add players easily**
 
