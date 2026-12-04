@@ -8,6 +8,8 @@ An app to help organize pickup games and make sure everyone gets a fair number o
 
 Choose a preloaded roster (Monday, Tuesday, Thursday, Thursday Glen Oaks, Saturday, Sunday, or Stelton) from the dropdown, or pick Custom (Empty) and add your own players. When the app opens, it automatically selects today's roster and marks it with a "Today" badge. On days without a roster (Wednesday and Friday), it opens on the empty Custom roster.
 
+Switching rosters starts a new session. If the current session has anything to lose, the app asks first, and Cancel keeps you where you were.
+
 **Never lose a session to a reload**
 
 Your session is saved as you go. If the page reloads, or your phone closes the app while you're pasting teams into a group chat, it picks up right where you left off. Saved sessions are kept for 6 hours after the app was last used, so each new day of play starts fresh. Choosing a roster or tapping Reset always starts a new session.
@@ -58,11 +60,11 @@ If anyone's availability changes while a preview is showing, the preview is clea
 
 **Share and track every game**
 
-Tap Copy Teams to copy the lineup as text, ready to paste into a group chat. When you're happy with the teams, tap Accept and the game is logged with a timestamp. The Games Played History lists every game, newest first. Made a mistake? Delete any game, and everyone's games played, streaks, and credits are corrected automatically.
+Tap Copy Teams to copy the lineup as text, ready to paste into a group chat. When you're happy with the teams, tap Accept and the game is logged with a timestamp. The Games Played History lists every game, newest first. Made a mistake? Delete any game, and everyone's games played, streaks, and credits are corrected automatically. The app always asks before deleting, since it can't be undone.
 
 **Start fresh anytime**
 
-The Reset button clears the current roster's session: availability, games played, adjustments, history, and any players you added or removed. It also sets players per team back to 5, giving you a clean slate for a new day of play.
+The Reset button clears the current roster's session: availability, games played, adjustments, history, and any players you added or removed. It also sets players per team back to 5, giving you a clean slate for a new day of play. If the session has anything to lose, the app asks first, since a reset can't be undone.
 
 **Install it like an app**
 
