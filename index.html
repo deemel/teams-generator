@@ -1042,18 +1042,18 @@
         }
 
         /**
-         * Converts a timestamp into minutes since midnight (local time),
-         * matching the same hh:mm granularity shown in the Since column via
-         * formatTime(). Used for sorting so two times that display the same
-         * hh:mm are correctly treated as ties, rather than being ordered by
-         * their exact (invisible) millisecond difference. Works from the real
-         * 24-hour time, so sorting stays correct even though the display
-         * doesn't show AM/PM. Returns null if no timestamp is set.
+         * Converts a timestamp (ms since epoch) into whole minutes since the
+         * epoch, for sorting the Since column. Dropping the seconds matches the
+         * hh:mm shown by formatTime(), so two times that display the same are
+         * treated as ties rather than ordered by an invisible difference. Time
+         * zone offsets are whole minutes, so local minutes line up with these.
+         * Unlike minutes since midnight, the value keeps increasing past
+         * midnight, so a late session still sorts in arrival order. Returns
+         * null if no timestamp is set.
          */
-        function getTimeMinutes(timestamp) {
+        function toWholeMinutes(timestamp) {
             if (!timestamp) return null;
-            let d = new Date(timestamp);
-            return d.getHours() * 60 + d.getMinutes();
+            return Math.floor(timestamp / 60000);
         }
 
         // ---- Player column width -------------------------------------------
@@ -1138,7 +1138,7 @@
         // A fresh latecomer showing "New" sorts by their numeric streak (0)
         // here; only the priority sort gives them their boost.
         const SORT_KEYS = {
-            since:          p => p.available ? (getTimeMinutes(p.availableTimestamp) ?? -1) : -1,
+            since:          p => p.available ? (toWholeMinutes(p.availableTimestamp) ?? -1) : -1,
             gamesOffset:    p => roundToTenths(getOffset(p)),
             gamesPlayed:    p => p.gamesPlayed,
             effGamesPlayed: p => getEffectiveGamesPlayed(p),
